@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Test, build, and lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install tools from mise.toml
+        uses: jdx/mise-action@v5
+
+      - name: Run tests
+        run: mise run test
+
+      - name: Build packages
+        run: mise run build
+
+      - name: Lint implementation
+        run: mise run lint
