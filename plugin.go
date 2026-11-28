@@ -7,12 +7,14 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	clientinreconcile "github.com/yago-123/kube-operator-lint/analyzers/kol01"
+	unconditionalrequeue "github.com/yago-123/kube-operator-lint/analyzers/kol02"
 )
 
 func init() {
 	// Register each rule separately so projects can enable and suppress KOLs
 	// using golangci-lint's normal per-linter controls.
 	register.Plugin("kol01", pluginFor(clientinreconcile.Analyzer))
+	register.Plugin("kol02", pluginFor(unconditionalrequeue.Analyzer))
 }
 
 // pluginFor keeps future registrations small: each KOL gets its own name and

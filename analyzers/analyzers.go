@@ -5,6 +5,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	kol01 "github.com/yago-123/kube-operator-lint/analyzers/kol01"
+	kol02 "github.com/yago-123/kube-operator-lint/analyzers/kol02"
 )
 
 // All returns the available rules. Add new rules here so both entry points pick
@@ -12,5 +13,6 @@ import (
 func All() []*analysis.Analyzer {
 	return []*analysis.Analyzer{
 		kol01.Analyzer,
+		kol02.Analyzer,
 	}
 }
