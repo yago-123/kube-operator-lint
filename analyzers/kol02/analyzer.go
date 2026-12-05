@@ -85,17 +85,17 @@ type returnAnalysis struct {
 }
 
 func checkReconcile(pass *analysis.Pass, body *ast.BlockStmt) {
-	analysis := returnAnalysis{pass: pass}
-	analysis.block(body, make(map[types.Object]bool))
-	if analysis.unknown || len(analysis.results) == 0 {
+	returns := returnAnalysis{pass: pass}
+	returns.block(body, make(map[types.Object]bool))
+	if returns.unknown || len(returns.results) == 0 {
 		return
 	}
-	for _, result := range analysis.results {
+	for _, result := range returns.results {
 		if !result.requeues {
 			return
 		}
 	}
-	for _, result := range analysis.results {
+	for _, result := range returns.results {
 		pass.Reportf(result.position, diagnostic)
 	}
 }

@@ -84,6 +84,12 @@ linters:
     gocognit:
       min-complexity: 20
     gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+      disabled-checks:
+        - unnamedResult
       settings:
         captLocal:
           paramsOnly: false
