@@ -8,6 +8,7 @@ import (
 
 	clientinreconcile "github.com/yago-123/kube-operator-lint/analyzers/kol01"
 	unconditionalrequeue "github.com/yago-123/kube-operator-lint/analyzers/kol02"
+	statusupdate "github.com/yago-123/kube-operator-lint/analyzers/kol03"
 )
 
 func init() {
@@ -15,6 +16,7 @@ func init() {
 	// using golangci-lint's normal per-linter controls.
 	register.Plugin("kol01", pluginFor(clientinreconcile.Analyzer))
 	register.Plugin("kol02", pluginFor(unconditionalrequeue.Analyzer))
+	register.Plugin("kol03", pluginFor(statusupdate.Analyzer))
 }
 
 // pluginFor keeps future registrations small: each KOL gets its own name and
