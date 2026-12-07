@@ -7,21 +7,23 @@ import (
 	kol01 "github.com/yago-123/kube-operator-lint/analyzers/kol01"
 	kol02 "github.com/yago-123/kube-operator-lint/analyzers/kol02"
 	kol03 "github.com/yago-123/kube-operator-lint/analyzers/kol03"
+	kol04 "github.com/yago-123/kube-operator-lint/analyzers/kol04"
 )
 
-// Rule pairs an analyzer with its stable KOL ID and configuration tags.
+// Rule pairs an analyzer with its stable KOL ID and activation policy.
 type Rule struct {
 	ID       string
 	Analyzer *analysis.Analyzer
-	Tags     []string
+	OptIn    bool
 }
 
 // Rules returns the registered rules in KOL order.
 func Rules() []Rule {
 	return []Rule{
-		{ID: "kol01", Analyzer: kol01.Analyzer, Tags: []string{"reconcile", "client"}},
-		{ID: "kol02", Analyzer: kol02.Analyzer, Tags: []string{"reconcile", "requeue"}},
-		{ID: "kol03", Analyzer: kol03.Analyzer, Tags: []string{"client", "status"}},
+		{ID: "kol01", Analyzer: kol01.Analyzer},
+		{ID: "kol02", Analyzer: kol02.Analyzer},
+		{ID: "kol03", Analyzer: kol03.Analyzer},
+		{ID: "kol04", Analyzer: kol04.Analyzer, OptIn: true},
 	}
 }
 
