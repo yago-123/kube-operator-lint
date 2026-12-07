@@ -16,7 +16,6 @@ import (
 const (
 	diagnostic        = "kol03-statusupdate: status changed before ordinary client.Update; use client.Status().Update to update the status subresource"
 	marker            = "+kubebuilder:subresource:status"
-	controllerPath    = "sigs.k8s.io/controller-runtime/pkg/client"
 	maxHelperDepth    = 32
 	minimumUpdateArgs = 2
 	statusFieldName   = "Status"
@@ -145,22 +144,8 @@ type reconcileChecker struct {
 // isControllerRuntimeClientUpdate checks which interface declares Update.
 // Client embeds Writer, while Status().Update belongs to SubResourceWriter.
 func isControllerRuntimeClientUpdate(pass *analysis.Pass, call *ast.CallExpr) bool {
-	selector, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
-	if !ok || selector.Sel.Name != "Update" {
-		return false
-	}
-	// For r.Update on an embedded client, this resolves the promoted method.
-	selection := pass.TypesInfo.Selections[selector]
-	if selection == nil {
-		return false
-	}
-	method, ok := selection.Obj().(*types.Func)
-	if !ok || method.Name() != "Update" || method.Pkg() == nil || method.Pkg().Path() != controllerPath {
-		return false
-	}
-	writer := method.Pkg().Scope().Lookup("Writer")
-	receiver := method.Signature().Recv()
-	return writer != nil && receiver != nil && types.Identical(receiver.Type(), writer.Type())
+	selection, owner := common.ClientMethod(pass.TypesInfo, call)
+	return owner == "Writer" && selection.Obj().Name() == "Update"
 }
 
 // recordStatusMutation marks objects assigned through a real Status field on a marked API type.

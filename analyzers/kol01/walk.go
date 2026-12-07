@@ -2,13 +2,14 @@ package clientinreconcile
 
 import (
 	"go/ast"
-	"go/constant"
 	"go/token"
 	"go/types"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/cfg"
 	"golang.org/x/tools/go/types/typeutil"
+
+	"github.com/yago-123/kube-operator-lint/analyzers/internal/common"
 )
 
 // checker owns the package-wide information reused while following calls from
@@ -177,7 +178,7 @@ func sourceIf(block *cfg.Block, nodeIndex int) *ast.IfStmt {
 // It returns true when it has selected the next block itself.
 func (w *walker) followIf(block *cfg.Block, stmt *ast.IfStmt) bool {
 	// A CFG retains both edges even when the condition is a constant.
-	if value, known := constantBool(w.pass.TypesInfo.Types[stmt.Cond].Value); known {
+	if value, known := common.ConstantBool(w.pass.TypesInfo.Types[stmt.Cond].Value); known {
 		edge := 0
 		if !value {
 			edge = 1
@@ -279,7 +280,7 @@ func (w *walker) shortCircuit(expr *ast.BinaryExpr) bool {
 	if !w.expression(expr.X) {
 		return false
 	}
-	left, known := constantBool(w.pass.TypesInfo.Types[expr.X].Value)
+	left, known := common.ConstantBool(w.pass.TypesInfo.Types[expr.X].Value)
 	if !known || (expr.Op == token.LAND && !left) || (expr.Op == token.LOR && left) {
 		return true
 	}
@@ -326,11 +327,4 @@ func (w *walker) recordCreation(call *ast.CallExpr) {
 		w.reported[call.Pos()] = true
 		w.pass.Reportf(call.Pos(), "%s", diagnostic)
 	}
-}
-
-func constantBool(value constant.Value) (bool, bool) {
-	if value == nil || value.Kind() != constant.Bool {
-		return false, false
-	}
-	return constant.BoolVal(value), true
 }
