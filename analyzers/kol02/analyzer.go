@@ -8,6 +8,8 @@ import (
 	"go/types"
 	"strings"
 
+	"github.com/yago-123/kube-operator-lint/analyzers/internal/common"
+
 	"golang.org/x/tools/go/analysis"
 )
 
@@ -33,44 +35,17 @@ func run(pass *analysis.Pass) (any, error) {
 
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Body == nil || !isControllerRuntimeReconcile(pass, fn) {
+			if !ok || fn.Body == nil {
 				continue
 			}
 
-			checkReconcile(pass, fn.Body)
+			object, _ := pass.TypesInfo.Defs[fn.Name].(*types.Func)
+			if common.IsReconcile(object) {
+				checkReconcile(pass, fn.Body)
+			}
 		}
 	}
 	return nil, nil
-}
-
-// The canonical signature identifies controller-runtime's Reconcile contract,
-// independent of import aliases and local lookalike types.
-func isControllerRuntimeReconcile(pass *analysis.Pass, fn *ast.FuncDecl) bool {
-	if fn.Recv == nil || fn.Name.Name != "Reconcile" {
-		return false
-	}
-	object, ok := pass.TypesInfo.Defs[fn.Name].(*types.Func)
-	if !ok {
-		return false
-	}
-
-	sig := object.Signature()
-	params, results := sig.Params(), sig.Results()
-	return params.Len() == 2 &&
-		namedType(params.At(0).Type(), "context", "Context") &&
-		namedType(params.At(1).Type(), "sigs.k8s.io/controller-runtime/pkg/reconcile", "Request") &&
-		results.Len() == 2 &&
-		namedType(results.At(0).Type(), "sigs.k8s.io/controller-runtime/pkg/reconcile", "Result") &&
-		types.Identical(types.Unalias(results.At(1).Type()), types.Universe.Lookup("error").Type())
-}
-
-func namedType(t types.Type, packagePath, name string) bool {
-	named, ok := types.Unalias(t).(*types.Named)
-	if !ok {
-		return false
-	}
-	object := named.Obj()
-	return object.Name() == name && object.Pkg() != nil && object.Pkg().Path() == packagePath
 }
 
 type successfulReturn struct {
@@ -274,7 +249,7 @@ func requeuePosition(expr ast.Expr) token.Pos {
 
 func isLiteralImmediateRequeue(pass *analysis.Pass, expr ast.Expr) bool {
 	literal, ok := expr.(*ast.CompositeLit)
-	if !ok || !namedType(pass.TypesInfo.TypeOf(literal), "sigs.k8s.io/controller-runtime/pkg/reconcile", "Result") {
+	if !ok || !common.IsResult(pass.TypesInfo.TypeOf(literal)) {
 		return false
 	}
 	for _, element := range literal.Elts {

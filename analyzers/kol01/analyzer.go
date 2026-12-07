@@ -4,6 +4,8 @@ import (
 	"go/ast"
 	"go/types"
 
+	"github.com/yago-123/kube-operator-lint/analyzers/internal/common"
+
 	"golang.org/x/tools/go/analysis"
 )
 
@@ -41,38 +43,11 @@ func run(pass *analysis.Pass) (any, error) {
 	// Start only at methods with the controller-runtime signature; helpers are
 	// visited from these roots, not analyzed as reconciliations themselves.
 	for _, fn := range ordered {
-		if isControllerRuntimeReconcile(fn) {
+		if common.IsReconcile(fn) {
 			checker.scanFunction(fn, true, make(map[*types.Func]bool))
 		}
 	}
 	return nil, nil
-}
-
-// Reconcile's signature is a reliable signal that this method belongs to a
-// controller-runtime reconciler, even when its imports or types are aliased.
-func isControllerRuntimeReconcile(fn *types.Func) bool {
-	if fn.Name() != "Reconcile" || fn.Signature().Recv() == nil {
-		return false
-	}
-
-	sig := fn.Signature()
-	params, results := sig.Params(), sig.Results()
-	return params.Len() == 2 &&
-		namedType(params.At(0).Type(), "context", "Context") &&
-		namedType(params.At(1).Type(), "sigs.k8s.io/controller-runtime/pkg/reconcile", "Request") &&
-		results.Len() == 2 &&
-		namedType(results.At(0).Type(), "sigs.k8s.io/controller-runtime/pkg/reconcile", "Result") &&
-		types.Identical(types.Unalias(results.At(1).Type()), types.Universe.Lookup("error").Type())
-}
-
-// Package paths and type names stay the same when source imports use aliases.
-func namedType(t types.Type, packagePath, name string) bool {
-	named, ok := types.Unalias(t).(*types.Named)
-	if !ok {
-		return false
-	}
-	object := named.Obj()
-	return object.Name() == name && object.Pkg() != nil && object.Pkg().Path() == packagePath
 }
 
 // These are package functions. Checking the package scope excludes methods
