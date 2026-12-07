@@ -1,0 +1,24 @@
+[submodule "eval/projects/cloudnative-pg"]
+	path = eval/projects/cloudnative-pg
+	url = https://github.com/cloudnative-pg/cloudnative-pg.git
+	shallow = true
+[submodule "eval/projects/cluster-api"]
+	path = eval/projects/cluster-api
+	url = https://github.com/kubernetes-sigs/cluster-api.git
+	shallow = true
+[submodule "eval/projects/kustomize-controller"]
+	path = eval/projects/kustomize-controller
+	url = https://github.com/fluxcd/kustomize-controller.git
+	shallow = true
+[submodule "eval/projects/external-secrets"]
+	path = eval/projects/external-secrets
+	url = https://github.com/external-secrets/external-secrets.git
+	shallow = true
+[submodule "eval/projects/capsule"]
+	path = eval/projects/capsule
+	url = https://github.com/projectcapsule/capsule.git
+	shallow = true
+[submodule "eval/projects/rook"]
+	path = eval/projects/rook
+	url = https://github.com/rook/rook.git
+	shallow = true

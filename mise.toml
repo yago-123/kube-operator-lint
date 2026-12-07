@@ -17,3 +17,11 @@ run = "golangci-lint run ./..."
 [tasks.docs]
 description = "Serve project documentation locally"
 run = "go run golang.org/x/pkgsite/cmd/pkgsite@v0.5.0 -open ."
+
+[tasks.eval]
+description = "Scan pinned operator projects for KOL findings"
+run = "sh eval/run.sh scan"
+
+[tasks.eval-bench]
+description = "Benchmark analyzer operations and allocations on pinned operators"
+run = "sh eval/run.sh bench"
