@@ -8,6 +8,11 @@ import (
 	"github.com/yago-123/kube-operator-lint/analyzers/internal/common"
 )
 
+const (
+	listVerb  = "list"
+	watchVerb = "watch"
+)
+
 type apiOperation struct {
 	verb string
 	arg  int
@@ -15,14 +20,14 @@ type apiOperation struct {
 
 // clientOperation returns recognized=true even when the object type or
 // subresource is unknown, so an unresolved write cannot imply stale RBAC.
-func clientOperation(info *types.Info, call *ast.CallExpr) (permission, bool) {
+func clientOperation(info *types.Info, resources common.ResourceResolver, call *ast.CallExpr) (operation, bool) {
 	selection, owner := common.ClientMethod(info, call)
 	if selection == nil {
-		return permission{}, false
+		return operation{}, false
 	}
 	spec, recognized := clientVerb(owner, selection.Obj().Name())
 	if !recognized || spec.verb == "" {
-		return permission{}, recognized
+		return operation{}, recognized
 	}
 	args := call.Args
 	if selection.Kind() == types.MethodExpr {
@@ -30,21 +35,23 @@ func clientOperation(info *types.Info, call *ast.CallExpr) (permission, bool) {
 		args = args[1:]
 	}
 	if len(args) <= spec.arg {
-		return permission{}, true
+		return operation{}, true
 	}
-	group, resource := resourceFor(info.TypeOf(args[spec.arg]), spec.verb == "list" || spec.verb == "watch")
-	if resource == "" {
-		return permission{}, true
+	resource := resources.KubernetesResource(info.TypeOf(args[spec.arg]), spec.verb == listVerb || spec.verb == watchVerb)
+	if !resource.Resolved() {
+		return operation{unresolved: resource}, true
 	}
 	if owner == "SubResourceWriter" {
 		if !statusReceiver(info, call) {
-			return permission{}, true
+			return operation{}, true
 		}
-		resource += "/status"
+		resource.Path += "/status"
 	}
-	return permission{group: group, resource: resource, verb: spec.verb}, true
+	return operation{permission: common.RBACPermission{Group: resource.Group, Resource: resource.Path, Verb: spec.verb}}, true
 }
 
+// clientVerb maps the client method to its RBAC verb and object argument.
+// A recognized method with an empty verb may still affect the unused-grant check.
 func clientVerb(owner, method string) (apiOperation, bool) {
 	switch owner {
 	case "Reader":
@@ -53,7 +60,7 @@ func clientVerb(owner, method string) (apiOperation, bool) {
 			return apiOperation{verb: "get", arg: getObjectArg}, true
 		}
 		if method == "List" {
-			return apiOperation{verb: "list", arg: 1}, true
+			return apiOperation{verb: listVerb, arg: 1}, true
 		}
 	case "Writer":
 		switch method {
@@ -71,7 +78,7 @@ func clientVerb(owner, method string) (apiOperation, bool) {
 		return apiOperation{}, true
 	case "WithWatch":
 		if method == "Watch" {
-			return apiOperation{verb: "watch", arg: 1}, true
+			return apiOperation{verb: watchVerb, arg: 1}, true
 		}
 	}
 	return apiOperation{}, false
@@ -90,43 +97,4 @@ func statusReceiver(info *types.Info, call *ast.CallExpr) bool {
 	}
 	sel, owner := common.ClientMethod(info, status)
 	return owner == "StatusClient" && sel.Obj().Name() == "Status"
-}
-
-// Use known API identities. A custom type name alone cannot establish its
-// REST resource, which can be set independently in the CRD.
-func resourceFor(t types.Type, list bool) (string, string) {
-	if pointer, ok := types.Unalias(t).(*types.Pointer); ok {
-		t = pointer.Elem()
-	}
-	named, ok := types.Unalias(t).(*types.Named)
-	if !ok || named.Obj().Pkg() == nil {
-		return "", ""
-	}
-	kind := named.Obj().Name()
-	if list {
-		// List uses PodList in Go, while the API grants list on pods.
-		var hasSuffix bool
-		kind, hasSuffix = strings.CutSuffix(kind, "List")
-		if !hasSuffix {
-			return "", ""
-		}
-	}
-	switch named.Obj().Pkg().Path() {
-	case "k8s.io/api/core/v1":
-		switch kind {
-		case "ConfigMap", "Namespace", "Node", "Pod", "Secret", "Service", "ServiceAccount":
-			return "", strings.ToLower(kind) + "s"
-		}
-	case "k8s.io/api/apps/v1":
-		switch kind {
-		case "DaemonSet", "Deployment", "ReplicaSet", "StatefulSet":
-			return "apps", strings.ToLower(kind) + "s"
-		}
-	case "k8s.io/api/batch/v1":
-		switch kind {
-		case "CronJob", "Job":
-			return "batch", strings.ToLower(kind) + "s"
-		}
-	}
-	return "", ""
 }

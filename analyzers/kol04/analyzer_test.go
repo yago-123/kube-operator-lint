@@ -19,5 +19,13 @@ func TestKOL04ReconcileRBAC(t *testing.T) {
 		t.Fatalf("download fixture dependencies: %v\n%s", err, output)
 	}
 
-	analysistest.Run(t, testdata, reconcilerbac.Analyzer, "./...")
+	analysistest.Run(t, testdata, reconcilerbac.Analyzer, "./src/kol04/cases/...", "./src/kol04/crds/...")
+
+	t.Run("CRDsDisabled", func(t *testing.T) {
+		analyzer := reconcilerbac.NewAnalyzer(true)
+		if err := analyzer.Flags.Set("disable-crds", "true"); err != nil {
+			t.Fatal(err)
+		}
+		analysistest.Run(t, testdata, analyzer, "./src/kol04/builtinonly")
+	})
 }

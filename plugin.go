@@ -7,6 +7,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/yago-123/kube-operator-lint/analyzers"
+	kol04 "github.com/yago-123/kube-operator-lint/analyzers/kol04"
+	kol05 "github.com/yago-123/kube-operator-lint/analyzers/kol05"
 )
 
 func init() {
@@ -17,11 +19,26 @@ func init() {
 	}
 }
 
-// pluginFor keeps future registrations small: each KOL gets its own name and
-// analyzer while sharing the thin golangci-lint adapter.
+// pluginFor applies module-plugin settings to a fresh analyzer when needed.
 func pluginFor(analyzer *analysis.Analyzer) register.NewPlugin {
-	return func(_ any) (register.LinterPlugin, error) {
-		return &Plugin{analyzers: []*analysis.Analyzer{analyzer}}, nil
+	var newWithCRDs func(bool) *analysis.Analyzer
+	switch analyzer {
+	case kol04.Analyzer:
+		newWithCRDs = kol04.NewAnalyzer
+	}
+
+	return func(rawSettings any) (register.LinterPlugin, error) {
+		configured := analyzer
+		if newWithCRDs != nil && rawSettings != nil {
+			settings, err := register.DecodeSettings[struct {
+				DisableCRDs bool `json:"disable-crds"`
+			}](rawSettings)
+			if err != nil {
+				return nil, err
+			}
+			configured = newWithCRDs(!settings.DisableCRDs)
+		}
+		return &Plugin{analyzers: []*analysis.Analyzer{configured}}, nil
 	}
 }
 

@@ -1,5 +1,3 @@
-// Package reconcilerbac checks that a Reconcile file's RBAC markers agree
-// with the Kubernetes API operations its reconcilers use.
 package reconcilerbac
 
 import (
@@ -14,30 +12,36 @@ import (
 	"github.com/yago-123/kube-operator-lint/analyzers/internal/common"
 )
 
-const diagnosticPrefix = "kol04-reconcilerbac: "
-
 // Analyzer checks KOL04 for missing grants and write grants unused by Reconcile.
-var Analyzer = &analysis.Analyzer{
-	Name: "reconcilerbac",
-	Doc:  "check RBAC markers against Kubernetes API operations reached from Reconcile",
-	Run:  run,
+var Analyzer = NewAnalyzer(true)
+
+// NewAnalyzer creates KOL04 with optional CRD coverage.
+func NewAnalyzer(checkCRDs bool) *analysis.Analyzer {
+	return common.NewRBACAnalyzer(
+		"kol04", "reconcilerbac", "check RBAC markers against Kubernetes API operations reached from Reconcile",
+		checkReconcile, checkCRDs,
+	)
 }
 
 type operation struct {
-	permission permission
+	permission common.RBACPermission
+	unresolved common.APIResource
 	position   token.Pos
 }
 
 type fileScan struct {
 	info      *types.Info
+	resources common.ResourceResolver
 	bodies    map[*types.Func]*ast.BlockStmt
 	visited   map[*types.Func]bool
-	seen      map[permission]bool
+	seen      map[common.RBACPermission]bool
 	uses      []operation
 	uncertain bool
 }
 
-func run(pass *analysis.Pass) (any, error) {
+// checkReconcile indexes the package before checking each Reconcile file, so
+// calls to helpers in other files use the caller's markers.
+func checkReconcile(c common.RBACChecker, pass *analysis.Pass) {
 	bodies := make(map[*types.Func]*ast.BlockStmt)
 	reconcilers := make(map[*ast.File][]*types.Func)
 	for _, file := range pass.Files {
@@ -48,10 +52,9 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 	for _, file := range pass.Files {
 		if roots := reconcilers[file]; len(roots) != 0 {
-			checkFile(pass, file, roots, bodies)
+			checkReconcileFile(c, pass, file, roots, bodies)
 		}
 	}
-	return nil, nil
 }
 
 // indexFunctions records helper bodies across the package and groups
@@ -74,23 +77,27 @@ func indexFunctions(file *ast.File, info *types.Info, bodies map[*types.Func]*as
 	}
 }
 
-// checkFile compares the combined operations of all reconcilers in the file
+// checkReconcileFile compares the operations of all reconcilers in the file
 // with the grants declared there.
-func checkFile(pass *analysis.Pass, file *ast.File, roots []*types.Func, bodies map[*types.Func]*ast.BlockStmt) {
-	grants, understood := fileGrants(file)
+func checkReconcileFile(c common.RBACChecker, pass *analysis.Pass, file *ast.File, roots []*types.Func, bodies map[*types.Func]*ast.BlockStmt) {
+	grants, understood := common.FileRBACGrants(file)
 	if !understood {
 		return
 	}
 	scan := fileScan{
 		info: pass.TypesInfo, bodies: bodies,
-		visited: make(map[*types.Func]bool), seen: make(map[permission]bool),
+		resources: c.CRDs,
+		visited:   make(map[*types.Func]bool), seen: make(map[common.RBACPermission]bool),
 	}
 	for _, root := range roots {
 		scan.walk(root, token.NoPos)
 	}
+	unresolved := make(map[*types.TypeName]bool)
 	for _, use := range scan.uses {
-		if !grantsCover(grants, use.permission) {
-			pass.Reportf(use.position, diagnosticPrefix+"missing RBAC permission: %s; add it to this file's RBAC markers", use.permission)
+		if use.unresolved.CRD != nil {
+			c.ReportUnresolved(pass, unresolved, use.position, use.unresolved)
+		} else if !common.RBACGrantsCover(grants, use.permission) {
+			c.ReportMissing(pass, use.position, use.permission)
 		}
 	}
 	// A resolved call can still show a missing grant, but an opaque call could
@@ -99,8 +106,8 @@ func checkFile(pass *analysis.Pass, file *ast.File, roots []*types.Func, bodies 
 		return
 	}
 	for _, grant := range grants {
-		if grant.permission.canBeStale() && !scan.seen[grant.permission] {
-			pass.Reportf(grant.position, diagnosticPrefix+"RBAC permission unused by Reconcile: %s", grant.permission)
+		if canBeStale(c.CRDs, grant.Permission) && !scan.seen[grant.Permission] {
+			pass.Reportf(grant.Position, c.Prefix+"RBAC permission unused by Reconcile: %s", grant.Permission)
 		}
 	}
 }
@@ -112,21 +119,29 @@ func (s *fileScan) walk(fn *types.Func, caller token.Pos) {
 		return
 	}
 	s.visited[fn] = true
-	s.walkBody(s.bodies[fn], caller)
+	common.WalkReachable(s.info, s.bodies[fn], func(node ast.Node) {
+		s.inspect(node, caller)
+	})
 }
 
+// call records a client operation or follows a statically resolved helper.
+// Calls with unknown effects prevent a finding about unused grants.
 func (s *fileScan) call(call *ast.CallExpr, caller token.Pos) {
 	position := caller
 	if position == token.NoPos {
 		position = call.Pos()
 	}
-	p, recognized := clientOperation(s.info, call)
+	use, recognized := clientOperation(s.info, s.resources, call)
 	if recognized {
-		if p.verb == "" {
+		use.position = position
+		if use.permission.Verb == "" {
 			s.uncertain = true
-		} else if !s.seen[p] {
-			s.seen[p] = true
-			s.uses = append(s.uses, operation{permission: p, position: position})
+			if use.unresolved.CRD != nil {
+				s.uses = append(s.uses, use)
+			}
+		} else if !s.seen[use.permission] {
+			s.seen[use.permission] = true
+			s.uses = append(s.uses, use)
 		}
 		return
 	}
@@ -151,6 +166,20 @@ func localOnlyCall(callee types.Object) bool {
 		path := callee.Pkg().Path()
 		return (path == common.ClientPackage && (callee.Name() == "MergeFrom" || callee.Name() == "InNamespace" || callee.Name() == "Status")) ||
 			(strings.HasPrefix(path, "k8s.io/api/") && callee.Name() == "DeepCopy")
+	}
+	return false
+}
+
+// Reads can be needed by the manager cache and watches outside Reconcile.
+// Stale checks cover explicit writes to known resources.
+func canBeStale(resources common.ResourceResolver, p common.RBACPermission) bool {
+	switch p.Verb {
+	case "create", "delete", "deletecollection", "patch", "update":
+		if p.Group == "*" || strings.Contains(p.Resource, "*") {
+			return false
+		}
+		resource, _, _ := strings.Cut(p.Resource, "/")
+		return common.HasBuiltInResource(p.Group, resource) || resources.HasResource(p.Group, resource)
 	}
 	return false
 }
