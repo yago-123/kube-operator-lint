@@ -27,4 +27,4 @@
 // all calls. For example, if a marker grants list and delete but the
 // reconciler only lists Pods, delete is stale. Read grants may still be needed
 // by the manager cache or watches.
-package rbacpermissions
+package reconcilerbac

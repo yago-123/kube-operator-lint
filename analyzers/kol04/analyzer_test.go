@@ -1,14 +1,14 @@
-package rbacpermissions_test
+package reconcilerbac_test
 
 import (
 	"os/exec"
 	"testing"
 
-	rbacpermissions "github.com/yago-123/kube-operator-lint/analyzers/kol04"
+	reconcilerbac "github.com/yago-123/kube-operator-lint/analyzers/kol04"
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 
-func TestKOL04RBACPermissions(t *testing.T) {
+func TestKOL04ReconcileRBAC(t *testing.T) {
 	testdata := analysistest.TestData()
 
 	// Use controller-runtime's real interfaces so the fixtures exercise API
@@ -19,5 +19,5 @@ func TestKOL04RBACPermissions(t *testing.T) {
 		t.Fatalf("download fixture dependencies: %v\n%s", err, output)
 	}
 
-	analysistest.Run(t, testdata, rbacpermissions.Analyzer, "./...")
+	analysistest.Run(t, testdata, reconcilerbac.Analyzer, "./...")
 }

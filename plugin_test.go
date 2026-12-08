@@ -10,7 +10,7 @@ import (
 	clientinreconcile "github.com/yago-123/kube-operator-lint/analyzers/kol01"
 	unconditionalrequeue "github.com/yago-123/kube-operator-lint/analyzers/kol02"
 	statusupdate "github.com/yago-123/kube-operator-lint/analyzers/kol03"
-	rbacpermissions "github.com/yago-123/kube-operator-lint/analyzers/kol04"
+	reconcilerbac "github.com/yago-123/kube-operator-lint/analyzers/kol04"
 )
 
 func TestKOLPlugins(t *testing.T) {
@@ -23,7 +23,7 @@ func TestKOLPlugins(t *testing.T) {
 		{name: "kol01", analyzer: clientinreconcile.Analyzer},
 		{name: "kol02", analyzer: unconditionalrequeue.Analyzer},
 		{name: "kol03", analyzer: statusupdate.Analyzer},
-		{name: "kol04", analyzer: rbacpermissions.Analyzer},
+		{name: "kol04", analyzer: reconcilerbac.Analyzer},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

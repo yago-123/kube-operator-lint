@@ -13,5 +13,5 @@ type InnerMarkerController struct{ client.Client }
 
 func (r *InnerMarkerController) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
 	// +kubebuilder:rbac:groups="",resources=pods,verbs=create
-	return ctrl.Result{}, r.Create(ctx, &corev1.Pod{}) // want "^kol04-rbacpermissions: missing RBAC permission: create pods;"
+	return ctrl.Result{}, r.Create(ctx, &corev1.Pod{}) // want "^kol04-reconcilerbac: missing RBAC permission: create pods;"
 }

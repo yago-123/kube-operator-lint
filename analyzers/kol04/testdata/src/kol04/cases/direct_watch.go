@@ -15,7 +15,7 @@ import (
 type DirectWatchController struct{ client client.WithWatch }
 
 func (r *DirectWatchController) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
-	stream, err := r.client.Watch(ctx, &corev1.PodList{}) // want "^kol04-rbacpermissions: missing RBAC permission: watch pods;"
+	stream, err := r.client.Watch(ctx, &corev1.PodList{}) // want "^kol04-reconcilerbac: missing RBAC permission: watch pods;"
 	if err != nil {
 		return ctrl.Result{}, err
 	}

@@ -13,7 +13,7 @@ import (
 type RecursiveHelperController struct{ client.Client }
 
 func (r *RecursiveHelperController) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	if err := r.firstPatch(ctx, req.Name); err != nil { // want "^kol04-rbacpermissions: missing RBAC permission: patch pods;"
+	if err := r.firstPatch(ctx, req.Name); err != nil { // want "^kol04-reconcilerbac: missing RBAC permission: patch pods;"
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{}, r.secondPatch(ctx, "")

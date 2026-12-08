@@ -10,7 +10,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-// want +1 "^kol04-rbacpermissions: stale RBAC permission: patch apps/deployments$"
+// want +1 "^kol04-reconcilerbac: RBAC permission unused by Reconcile: patch apps/deployments$"
 // +kubebuilder:rbac:groups=apps,resources=deployments,verbs=patch
 
 type StatusPatchController struct{ client.Client }
@@ -18,5 +18,5 @@ type StatusPatchController struct{ client.Client }
 func (r *StatusPatchController) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
 	deployment := &appsv1.Deployment{}
 	patch := client.MergeFrom(deployment.DeepCopy())
-	return ctrl.Result{}, r.Status().Patch(ctx, deployment, patch) // want "^kol04-rbacpermissions: missing RBAC permission: patch apps/deployments/status"
+	return ctrl.Result{}, r.Status().Patch(ctx, deployment, patch) // want "^kol04-reconcilerbac: missing RBAC permission: patch apps/deployments/status"
 }

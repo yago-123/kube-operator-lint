@@ -22,5 +22,5 @@ func (r *UnknownHelperController) Reconcile(ctx context.Context, _ ctrl.Request)
 		return ctrl.Result{}, err
 	}
 	pod := &corev1.Pod{}
-	return ctrl.Result{}, r.Patch(ctx, pod, client.MergeFrom(pod.DeepCopy())) // want "^kol04-rbacpermissions: missing RBAC permission: patch pods"
+	return ctrl.Result{}, r.Patch(ctx, pod, client.MergeFrom(pod.DeepCopy())) // want "^kol04-reconcilerbac: missing RBAC permission: patch pods"
 }

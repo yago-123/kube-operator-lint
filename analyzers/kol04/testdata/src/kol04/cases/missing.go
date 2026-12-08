@@ -12,5 +12,5 @@ import (
 type MissingMarkerController struct{ client.Client }
 
 func (r *MissingMarkerController) Reconcile(ctx context.Context, _ ctrl.Request) (ctrl.Result, error) {
-	return ctrl.Result{}, listDeployments(ctx, r.Client) // want "^kol04-rbacpermissions: missing RBAC permission: list apps/deployments"
+	return ctrl.Result{}, listDeployments(ctx, r.Client) // want "^kol04-reconcilerbac: missing RBAC permission: list apps/deployments"
 }

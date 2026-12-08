@@ -15,5 +15,5 @@ import (
 type MethodExpressionController struct{ client.Client }
 
 func (r *MethodExpressionController) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	return ctrl.Result{}, client.Reader.Get(r.Client, ctx, req.NamespacedName, &corev1.Pod{}) // want "^kol04-rbacpermissions: missing RBAC permission: get pods;"
+	return ctrl.Result{}, client.Reader.Get(r.Client, ctx, req.NamespacedName, &corev1.Pod{}) // want "^kol04-reconcilerbac: missing RBAC permission: get pods;"
 }

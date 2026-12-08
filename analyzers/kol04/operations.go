@@ -1,4 +1,4 @@
-package rbacpermissions
+package reconcilerbac
 
 import (
 	"go/ast"

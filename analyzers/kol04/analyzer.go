@@ -1,6 +1,6 @@
-// Package rbacpermissions checks that a Reconcile file's RBAC markers agree
+// Package reconcilerbac checks that a Reconcile file's RBAC markers agree
 // with the Kubernetes API operations its reconcilers use.
-package rbacpermissions
+package reconcilerbac
 
 import (
 	"go/ast"
@@ -14,11 +14,11 @@ import (
 	"github.com/yago-123/kube-operator-lint/analyzers/internal/common"
 )
 
-const diagnosticPrefix = "kol04-rbacpermissions: "
+const diagnosticPrefix = "kol04-reconcilerbac: "
 
-// Analyzer checks KOL04: missing and stale RBAC permissions.
+// Analyzer checks KOL04 for missing grants and write grants unused by Reconcile.
 var Analyzer = &analysis.Analyzer{
-	Name: "rbacpermissions",
+	Name: "reconcilerbac",
 	Doc:  "check RBAC markers against Kubernetes API operations reached from Reconcile",
 	Run:  run,
 }
@@ -100,7 +100,7 @@ func checkFile(pass *analysis.Pass, file *ast.File, roots []*types.Func, bodies 
 	}
 	for _, grant := range grants {
 		if grant.permission.canBeStale() && !scan.seen[grant.permission] {
-			pass.Reportf(grant.position, diagnosticPrefix+"stale RBAC permission: %s", grant.permission)
+			pass.Reportf(grant.position, diagnosticPrefix+"RBAC permission unused by Reconcile: %s", grant.permission)
 		}
 	}
 }

@@ -9,7 +9,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
-// want +1 "^kol04-rbacpermissions: stale RBAC permission: delete pods"
+// want +1 "^kol04-reconcilerbac: RBAC permission unused by Reconcile: delete pods"
 // +kubebuilder:rbac:groups="",resources=pods,verbs=list;delete
 
 type RemovedDeleteController struct{ client.Client }

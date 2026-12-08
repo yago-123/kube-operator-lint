@@ -17,5 +17,5 @@ type AliasController struct{ kubeclient.Client }
 
 func (r *AliasController) Reconcile(ctx context.Context, req RequestAlias) (ResultAlias, error) {
 	var pod PodAlias
-	return ResultAlias{}, r.Get(ctx, req.NamespacedName, &pod) // want "^kol04-rbacpermissions: missing RBAC permission: get pods;"
+	return ResultAlias{}, r.Get(ctx, req.NamespacedName, &pod) // want "^kol04-reconcilerbac: missing RBAC permission: get pods;"
 }
