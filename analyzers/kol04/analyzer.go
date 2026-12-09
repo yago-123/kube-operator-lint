@@ -24,6 +24,7 @@ func NewAnalyzer(checkCRDs bool) *analysis.Analyzer {
 }
 
 type operation struct {
+	skipped    bool
 	permission common.RBACPermission
 	unresolved common.APIResource
 	position   token.Pos
@@ -86,7 +87,7 @@ func checkReconcileFile(c common.RBACChecker, pass *analysis.Pass, file *ast.Fil
 	}
 	scan := fileScan{
 		info: pass.TypesInfo, bodies: bodies,
-		resources: c.CRDs,
+		resources: c.Resources,
 		visited:   make(map[*types.Func]bool), seen: make(map[common.RBACPermission]bool),
 	}
 	for _, root := range roots {
@@ -106,7 +107,8 @@ func checkReconcileFile(c common.RBACChecker, pass *analysis.Pass, file *ast.Fil
 		return
 	}
 	for _, grant := range grants {
-		if canBeStale(c.CRDs, grant.Permission) && !scan.seen[grant.Permission] {
+		_, used := scan.seen[grant.Permission]
+		if canBeStale(c.Resources, grant.Permission) && !used {
 			pass.Reportf(grant.Position, c.Prefix+"RBAC permission unused by Reconcile: %s", grant.Permission)
 		}
 	}
@@ -134,15 +136,7 @@ func (s *fileScan) call(call *ast.CallExpr, caller token.Pos) {
 	use, recognized := clientOperation(s.info, s.resources, call)
 	if recognized {
 		use.position = position
-		if use.permission.Verb == "" {
-			s.uncertain = true
-			if use.unresolved.CRD != nil {
-				s.uses = append(s.uses, use)
-			}
-		} else if !s.seen[use.permission] {
-			s.seen[use.permission] = true
-			s.uses = append(s.uses, use)
-		}
+		s.record(&use)
 		return
 	}
 	if callee := typeutil.StaticCallee(s.info, call); callee != nil && s.bodies[callee] != nil {
@@ -152,6 +146,24 @@ func (s *fileScan) call(call *ast.CallExpr, caller token.Pos) {
 	// A conversion or known local-only operation cannot hide an API write.
 	if !localOnlyCall(typeutil.Callee(s.info, call)) {
 		s.uncertain = true
+	}
+}
+
+// record counts calls to skipped API versions as uses of the same grant, while
+// allowing a checked version to report a missing permission independently.
+func (s *fileScan) record(use *operation) {
+	if use.permission.Verb == "" {
+		s.uncertain = true
+		if !use.skipped && use.unresolved.CRD != nil {
+			s.uses = append(s.uses, *use)
+		}
+		return
+	}
+	if !s.seen[use.permission] {
+		s.seen[use.permission] = !use.skipped
+		if !use.skipped {
+			s.uses = append(s.uses, *use)
+		}
 	}
 }
 
@@ -179,7 +191,7 @@ func canBeStale(resources common.ResourceResolver, p common.RBACPermission) bool
 			return false
 		}
 		resource, _, _ := strings.Cut(p.Resource, "/")
-		return common.HasBuiltInResource(p.Group, resource) || resources.HasResource(p.Group, resource)
+		return resources.HasResource(p.Group, resource)
 	}
 	return false
 }

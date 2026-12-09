@@ -3,6 +3,8 @@
 package kubeoperatorlint
 
 import (
+	"strconv"
+
 	"github.com/golangci/plugin-module-register/register"
 	"golang.org/x/tools/go/analysis"
 
@@ -30,13 +32,16 @@ func pluginFor(analyzer *analysis.Analyzer) register.NewPlugin {
 	return func(rawSettings any) (register.LinterPlugin, error) {
 		configured := analyzer
 		if newWithCRDs != nil && rawSettings != nil {
-			settings, err := register.DecodeSettings[struct {
-				DisableCRDs bool `json:"disable-crds"`
-			}](rawSettings)
+			settings, err := register.DecodeSettings[map[string]bool](rawSettings)
 			if err != nil {
 				return nil, err
 			}
-			configured = newWithCRDs(!settings.DisableCRDs)
+			configured = newWithCRDs(true)
+			for name, disabled := range settings {
+				if flagErr := configured.Flags.Set(name, strconv.FormatBool(disabled)); flagErr != nil {
+					return nil, flagErr
+				}
+			}
 		}
 		return &Plugin{analyzers: []*analysis.Analyzer{configured}}, nil
 	}

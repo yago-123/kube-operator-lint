@@ -14,10 +14,10 @@ type UnresolvedResourceController struct{ client.Client }
 // The unresolved operation suppresses unused grants, including the Pod grant.
 // +kubebuilder:rbac:groups="",resources=pods,verbs=delete
 func (r *UnresolvedResourceController) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	if err := r.List(ctx, &widgetv1.DefaultWidgetList{}); err != nil { // want "^kol04-reconcilerbac: could not analyze RBAC for CRD widgets.example.com/DefaultWidget.*spec[.]names[.]plural.*-reconcilerbac[.]disable-crds=true.*pkg[.]go[.]dev/.*/kol04#hdr-Unresolved_CRDs"
+	if err := r.Get(ctx, req.NamespacedName, &widgetv1.InvalidWidget{}); err != nil { // want "^kol04-reconcilerbac: could not analyze RBAC for CRD widgets.example.com/InvalidWidget.*spec[.]names[.]plural.*-reconcilerbac[.]disable-crds=true.*pkg[.]go[.]dev/.*/kol04#hdr-Unresolved_CRDs"
 		return ctrl.Result{}, err
 	}
-	if err := r.Get(ctx, req.NamespacedName, &widgetv1.DefaultWidget{}); err != nil {
+	if err := r.List(ctx, &widgetv1.DefaultWidgetList{}); err != nil { // want "^kol04-reconcilerbac: missing RBAC permission: list widgets.example.com/defaultwidgets"
 		return ctrl.Result{}, err
 	}
 	return ctrl.Result{}, r.Create(ctx, &corev1.Pod{}) // want "^kol04-reconcilerbac: missing RBAC permission: create pods"

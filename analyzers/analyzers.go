@@ -23,7 +23,7 @@ func Rules() []Rule {
 		{ID: "kol01", Analyzer: kol01.Analyzer},
 		{ID: "kol02", Analyzer: kol02.Analyzer},
 		{ID: "kol03", Analyzer: kol03.Analyzer},
-		{ID: "kol04", Analyzer: kol04.Analyzer, OptIn: true},
+		{ID: "kol04", Analyzer: kol04.Analyzer},
 	}
 }
 

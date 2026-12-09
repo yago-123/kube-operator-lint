@@ -28,4 +28,14 @@ func TestKOL04ReconcileRBAC(t *testing.T) {
 		}
 		analysistest.Run(t, testdata, analyzer, "./src/kol04/builtinonly")
 	})
+
+	t.Run("ExplicitCRDsOnly", func(t *testing.T) {
+		analyzer := reconcilerbac.NewAnalyzer(true)
+		for _, name := range []string{"disable-native-types", "disable-crds-without-explicit-markers"} {
+			if err := analyzer.Flags.Set(name, "true"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		analysistest.Run(t, testdata, analyzer, "./src/kol04/filtered")
+	})
 }

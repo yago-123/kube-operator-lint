@@ -187,7 +187,7 @@ linters:
     paths:
       # Analyzer fixtures deliberately contain code that should be reported.
       - (^|/)testdata($|/)
-      - third_party$
+      - (^|/)third_party($|/)
       - builtin$
       - examples$
 
@@ -201,6 +201,6 @@ formatters:
     generated: lax
     paths:
       - (^|/)testdata($|/)
-      - third_party$
+      - (^|/)third_party($|/)
       - builtin$
       - examples$

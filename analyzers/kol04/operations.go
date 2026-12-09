@@ -39,7 +39,7 @@ func clientOperation(info *types.Info, resources common.ResourceResolver, call *
 	}
 	resource := resources.KubernetesResource(info.TypeOf(args[spec.arg]), spec.verb == listVerb || spec.verb == watchVerb)
 	if !resource.Resolved() {
-		return operation{unresolved: resource}, true
+		return operation{unresolved: resource, skipped: resource.Skipped}, true
 	}
 	if owner == "SubResourceWriter" {
 		if !statusReceiver(info, call) {
@@ -47,7 +47,7 @@ func clientOperation(info *types.Info, resources common.ResourceResolver, call *
 		}
 		resource.Path += "/status"
 	}
-	return operation{permission: common.RBACPermission{Group: resource.Group, Resource: resource.Path, Verb: spec.verb}}, true
+	return operation{skipped: resource.Skipped, permission: common.RBACPermission{Group: resource.Group, Resource: resource.Path, Verb: spec.verb}}, true
 }
 
 // clientVerb maps the client method to its RBAC verb and object argument.

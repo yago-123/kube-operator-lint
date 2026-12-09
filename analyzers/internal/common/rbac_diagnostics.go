@@ -9,9 +9,9 @@ import (
 
 // RBACChecker carries the resource mappings and diagnostic context for a rule.
 type RBACChecker struct {
-	CRDs    ResourceResolver
-	Prefix  string
-	docsURL string
+	Resources ResourceResolver
+	Prefix    string
+	docsURL   string
 }
 
 // ReportMissing reports a permission absent from the controller file.

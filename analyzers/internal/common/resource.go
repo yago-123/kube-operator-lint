@@ -8,14 +8,35 @@ import (
 
 // APIResource contains the REST mapping and the identity of a known CRD type.
 type APIResource struct {
-	Group string
-	Path  string
-	CRD   *types.TypeName
+	Skipped bool
+	Group   string
+	Path    string
+	CRD     *types.TypeName
 }
 
 // Resolved reports whether the group and name can be used to check RBAC.
 func (resource APIResource) Resolved() bool {
 	return resource.Path != "" && (resource.CRD == nil || resource.Group != "")
+}
+
+// ResourceResolver applies one rule's filters to the shared CRD mappings.
+type ResourceResolver struct {
+	crds          crdMappings
+	disableNative bool
+	explicitOnly  bool
+}
+
+// HasResource checks whether an unused grant is in scope for this rule.
+func (resources ResourceResolver) HasResource(group, path string) bool {
+	if HasBuiltInResource(group, path) {
+		return !resources.disableNative
+	}
+	for _, resource := range resources.crds {
+		if resource.Group == group && resource.Path == path && (!resources.explicitOnly || resource.ExplicitMarkers) {
+			return true
+		}
+	}
+	return false
 }
 
 // KubernetesResource finds the API metadata for a supported Go type.
@@ -38,14 +59,14 @@ func (resources ResourceResolver) KubernetesResource(t types.Type, list bool) AP
 		}
 	}
 	if group, resource := builtInResource(named.Obj().Pkg().Path(), kind); resource != "" {
-		return APIResource{Group: group, Path: resource}
+		return APIResource{Group: group, Path: resource, Skipped: resources.disableNative}
 	}
 	object := named.Obj()
 	if list {
 		object = crdListItem(named, kind)
 	}
-	if resource, found := resources[object]; found {
-		return APIResource{Group: resource.Group, Path: resource.Path, CRD: object}
+	if resource, found := resources.crds[object]; found {
+		return APIResource{Group: resource.Group, Path: resource.Path, CRD: object, Skipped: resources.explicitOnly && !resource.ExplicitMarkers}
 	}
 	return APIResource{}
 }

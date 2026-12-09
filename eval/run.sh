@@ -61,6 +61,7 @@ run_project() (
     if [ "$mode" = bench ]; then
         KOL_EVAL_PROJECT_DIR="$PWD" KOL_EVAL_PACKAGES="$*" \
             "$report/analyzers.test" -test.run '^$' -test.bench '^BenchmarkOperator$' -test.benchmem \
+            -test.count "${KOL_EVAL_BENCH_COUNT:-1}" -test.benchtime "${KOL_EVAL_BENCH_TIME:-1s}" \
             > "$sample/bench.txt" 2>&1 || code=$?
     else
         "$report/kube-operator-lint" -test=false "$@" \
