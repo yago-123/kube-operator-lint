@@ -17,6 +17,7 @@ import (
 	statusupdate "github.com/yago-123/kube-operator-lint/analyzers/kol03"
 	reconcilerbac "github.com/yago-123/kube-operator-lint/analyzers/kol04"
 	setupmanagerrbac "github.com/yago-123/kube-operator-lint/analyzers/kol05"
+	splitrbac "github.com/yago-123/kube-operator-lint/analyzers/kol06"
 )
 
 func TestKOLPlugins(t *testing.T) {
@@ -31,6 +32,7 @@ func TestKOLPlugins(t *testing.T) {
 		{name: "kol03", analyzer: statusupdate.Analyzer},
 		{name: "kol04", analyzer: reconcilerbac.Analyzer},
 		{name: "kol05", analyzer: setupmanagerrbac.Analyzer},
+		{name: "kol06", analyzer: splitrbac.Analyzer},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()

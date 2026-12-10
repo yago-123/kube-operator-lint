@@ -3,6 +3,7 @@ package common
 import (
 	"go/ast"
 	"go/token"
+	"iter"
 	"strings"
 )
 
@@ -48,21 +49,43 @@ func rbacGrantsCover(grants []RBACGrant, wanted RBACPermission) bool {
 // only to a particular namespace.
 func FileRBACGrants(file *ast.File) ([]RBACGrant, bool) {
 	var grants []RBACGrant
-	for _, group := range file.Comments {
-		for _, comment := range group.List {
-			text := strings.TrimSpace(strings.TrimPrefix(comment.Text, "//"))
-			text, isMarker := strings.CutPrefix(text, rbacMarker)
-			if !isMarker || insideDeclaration(file, comment.Pos()) {
-				continue
-			}
-			fields, understood := markerFields(text)
-			if !understood {
-				return nil, false
-			}
-			grants = append(grants, expandGrants(fields, comment.Pos())...)
+	for pos, raw := range FileRBACMarkers(file) {
+		fields, understood := markerFields(raw)
+		if !understood {
+			return nil, false
 		}
+		grants = append(grants, expandGrants(fields, pos)...)
 	}
 	return grants, true
+}
+
+// FileRBACMarkers visits file-scope RBAC markers in source order. A nil map
+// denotes a malformed marker so each rule can decide how to handle it.
+func FileRBACMarkers(file *ast.File) iter.Seq2[token.Pos, map[string]string] {
+	return func(yield func(token.Pos, map[string]string) bool) {
+		for _, group := range file.Comments {
+			for _, comment := range group.List {
+				text, ok := strings.CutPrefix(markerText(comment), rbacMarker)
+				if ok && !insideDeclaration(file, comment.Pos()) && !yield(comment.Pos(), rawMarkerFields(text)) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// rawMarkerFields preserves marker values for the rule that interprets them.
+func rawMarkerFields(text string) map[string]string {
+	fields := make(map[string]string)
+	for field := range strings.SplitSeq(text, ",") {
+		key, value, ok := strings.Cut(field, "=")
+		key = strings.TrimSpace(key)
+		if _, duplicate := fields[key]; !ok || duplicate {
+			return nil
+		}
+		fields[key] = strings.TrimSpace(value)
+	}
+	return fields
 }
 
 func insideDeclaration(file *ast.File, pos token.Pos) bool {
@@ -77,14 +100,9 @@ func insideDeclaration(file *ast.File, pos token.Pos) bool {
 
 // markerFields reads the group, resource, and verb lists from an unscoped
 // marker. A role, namespace, or resource name changes what the grant covers.
-func markerFields(text string) (map[string][]string, bool) {
+func markerFields(raw map[string]string) (map[string][]string, bool) {
 	fields := make(map[string][]string)
-	for _, field := range strings.Split(text, ",") {
-		key, value, ok := strings.Cut(field, "=")
-		key = strings.TrimSpace(key)
-		if !ok || fields[key] != nil {
-			return nil, false
-		}
+	for key, value := range raw {
 		switch key {
 		case "groups", "resources", "verbs":
 			// The core API group is expressed as groups="".
