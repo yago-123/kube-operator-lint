@@ -118,9 +118,9 @@ func (c *reconcileChecker) bindObject(local, actual types.Object, reference bool
 	delete(callee.aliases, local)
 	if caller.changed[actual] {
 		callee.changed[local] = true
-	} else {
-		delete(callee.changed, local)
+		return
 	}
+	delete(callee.changed, local)
 }
 
 func isReferenceType(t types.Type) bool {

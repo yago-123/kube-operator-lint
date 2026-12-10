@@ -14,9 +14,11 @@ type RBACChecker struct {
 	docsURL   string
 }
 
-// ReportMissing reports a permission absent from the controller file.
-func (c RBACChecker) ReportMissing(pass *analysis.Pass, position token.Pos, permission RBACPermission) {
-	pass.Reportf(position, c.Prefix+"missing RBAC permission: %s; add it to this file's RBAC markers", permission)
+// RequirePermission reports a permission if none of the file's grants covers it.
+func (c RBACChecker) RequirePermission(pass *analysis.Pass, position token.Pos, grants []RBACGrant, permission RBACPermission) {
+	if !rbacGrantsCover(grants, permission) {
+		pass.Reportf(position, c.Prefix+"missing RBAC permission: %s; add it to this file's RBAC markers", permission)
+	}
 }
 
 // ReportUnresolved reports a CRD once for each controller file. The caller

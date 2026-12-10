@@ -97,9 +97,9 @@ func checkReconcileFile(c common.RBACChecker, pass *analysis.Pass, file *ast.Fil
 	for _, use := range scan.uses {
 		if use.unresolved.CRD != nil {
 			c.ReportUnresolved(pass, unresolved, use.position, use.unresolved)
-		} else if !common.RBACGrantsCover(grants, use.permission) {
-			c.ReportMissing(pass, use.position, use.permission)
+			continue
 		}
+		c.RequirePermission(pass, use.position, grants, use.permission)
 	}
 	// A resolved call can still show a missing grant, but an opaque call could
 	// be using any grant that appears stale.

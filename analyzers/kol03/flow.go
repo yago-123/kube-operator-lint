@@ -202,14 +202,14 @@ func (c *reconcileChecker) recordAliases(left, right []ast.Expr, state *flowStat
 		if isReferenceType(c.pass.TypesInfo.TypeOf(right[index])) {
 			state.aliases[object] = target
 			delete(state.changed, object)
-		} else {
-			delete(state.aliases, object)
-			if state.changed[target] {
-				state.changed[object] = true
-			} else {
-				delete(state.changed, object)
-			}
+			continue
 		}
+		delete(state.aliases, object)
+		if state.changed[target] {
+			state.changed[object] = true
+			continue
+		}
+		delete(state.changed, object)
 	}
 }
 

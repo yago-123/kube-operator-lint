@@ -121,10 +121,10 @@ func branchGuards(pass *analysis.Pass, condition ast.Expr, inherited map[types.O
 	if nonNilInThen {
 		thenGuarded[object] = true
 		delete(elseGuarded, object)
-	} else {
-		delete(thenGuarded, object)
-		elseGuarded[object] = true
+		return thenGuarded, elseGuarded
 	}
+	delete(thenGuarded, object)
+	elseGuarded[object] = true
 	return thenGuarded, elseGuarded
 }
 
@@ -184,9 +184,9 @@ func fallthroughGuards(pass *analysis.Pass, stmt ast.Stmt, inherited map[types.O
 	fallthroughNonNil := nonNilInThen == fallthroughIsThen
 	if fallthroughNonNil {
 		guards[object] = true
-	} else {
-		delete(guards, object)
+		return guards, false
 	}
+	delete(guards, object)
 	return guards, false
 }
 

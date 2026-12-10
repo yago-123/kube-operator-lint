@@ -93,6 +93,9 @@ linters:
       settings:
         captLocal:
           paramsOnly: false
+        ruleguard:
+          rules: '${config-path}/ruleguard/no_else.go'
+          failOn: dsl,import
         underef:
           skipRecvDeref: false
     gomodguard_v2:

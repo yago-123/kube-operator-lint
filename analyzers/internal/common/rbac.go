@@ -28,8 +28,8 @@ type RBACGrant struct {
 	Position   token.Pos
 }
 
-// RBACGrantsCover checks whether a marker grants the requested permission.
-func RBACGrantsCover(grants []RBACGrant, wanted RBACPermission) bool {
+// rbacGrantsCover checks whether a marker grants the requested permission.
+func rbacGrantsCover(grants []RBACGrant, wanted RBACPermission) bool {
 	for _, g := range grants {
 		p := g.Permission
 		_, subresource, hasSubresource := strings.Cut(wanted.Resource, "/")

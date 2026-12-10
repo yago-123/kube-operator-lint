@@ -27,7 +27,9 @@ func BenchmarkOperator(b *testing.B) {
 		}
 		if compare == "" {
 			benchmarkAnalyzers(b, rule.ID+"-"+rule.Analyzer.Name, pkgs, rule.Analyzer)
-		} else if rule.Analyzer.Flags.Lookup(compare) != nil {
+			continue
+		}
+		if rule.Analyzer.Flags.Lookup(compare) != nil {
 			group = append(group, rule.Analyzer)
 		}
 	}
