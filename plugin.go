@@ -27,6 +27,8 @@ func pluginFor(analyzer *analysis.Analyzer) register.NewPlugin {
 	switch analyzer {
 	case kol04.Analyzer:
 		newWithCRDs = kol04.NewAnalyzer
+	case kol05.Analyzer:
+		newWithCRDs = kol05.NewAnalyzer
 	}
 
 	return func(rawSettings any) (register.LinterPlugin, error) {

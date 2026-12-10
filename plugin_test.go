@@ -16,6 +16,7 @@ import (
 	unconditionalrequeue "github.com/yago-123/kube-operator-lint/analyzers/kol02"
 	statusupdate "github.com/yago-123/kube-operator-lint/analyzers/kol03"
 	reconcilerbac "github.com/yago-123/kube-operator-lint/analyzers/kol04"
+	setupmanagerrbac "github.com/yago-123/kube-operator-lint/analyzers/kol05"
 )
 
 func TestKOLPlugins(t *testing.T) {
@@ -29,6 +30,7 @@ func TestKOLPlugins(t *testing.T) {
 		{name: "kol02", analyzer: unconditionalrequeue.Analyzer},
 		{name: "kol03", analyzer: statusupdate.Analyzer},
 		{name: "kol04", analyzer: reconcilerbac.Analyzer},
+		{name: "kol05", analyzer: setupmanagerrbac.Analyzer},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
@@ -58,7 +60,7 @@ func TestKOLPlugins(t *testing.T) {
 func TestRBACPluginCRDSettings(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"kol04"} {
+	for _, name := range []string{"kol04", "kol05"} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			factory, err := register.GetPlugin(name)

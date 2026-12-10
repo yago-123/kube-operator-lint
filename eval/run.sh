@@ -23,14 +23,15 @@ esac
 
 mkdir -p .cache
 report=$(mktemp -d "$root/.cache/eval.XXXXXX")
-if [ "$mode" = bench ]; then
-    cp eval/bench.exclude "$report/bench.exclude"
-    KOL_EVAL_EXCLUDE=$(cat "$report/bench.exclude")
-    export KOL_EVAL_EXCLUDE
-    go test -c -o "$report/analyzers.test" ./analyzers
-else
-    go build -o "$report/kube-operator-lint" ./cmd/kube-operator-lint
-fi
+case "$mode" in
+    bench)
+        cp eval/bench.exclude "$report/bench.exclude"
+        KOL_EVAL_EXCLUDE=$(cat "$report/bench.exclude")
+        export KOL_EVAL_EXCLUDE
+        go test -c -o "$report/analyzers.test" ./analyzers
+        ;;
+    scan) go build -o "$report/kube-operator-lint" ./cmd/kube-operator-lint ;;
+esac
 printf 'Reports: %s\n' "$report"
 
 run_project() (
@@ -58,15 +59,18 @@ run_project() (
     printf 'package=%s\n' "$@" >> "$sample/run.txt" || exit 1
 
     code=0
-    if [ "$mode" = bench ]; then
-        KOL_EVAL_PROJECT_DIR="$PWD" KOL_EVAL_PACKAGES="$*" \
-            "$report/analyzers.test" -test.run '^$' -test.bench '^BenchmarkOperator$' -test.benchmem \
-            -test.count "${KOL_EVAL_BENCH_COUNT:-1}" -test.benchtime "${KOL_EVAL_BENCH_TIME:-1s}" \
-            > "$sample/bench.txt" 2>&1 || code=$?
-    else
-        "$report/kube-operator-lint" -test=false "$@" \
-            > "$sample/stdout.log" 2> "$sample/diagnostics.log" || code=$?
-    fi
+    case "$mode" in
+        bench)
+            KOL_EVAL_PROJECT_DIR="$PWD" KOL_EVAL_PACKAGES="$*" \
+                "$report/analyzers.test" -test.run '^$' -test.bench '^BenchmarkOperator$' -test.benchmem \
+                -test.count "${KOL_EVAL_BENCH_COUNT:-1}" -test.benchtime "${KOL_EVAL_BENCH_TIME:-1s}" \
+                > "$sample/bench.txt" 2>&1 || code=$?
+            ;;
+        scan)
+            "$report/kube-operator-lint" -test=false "$@" \
+                > "$sample/stdout.log" 2> "$sample/diagnostics.log" || code=$?
+            ;;
+    esac
     printf 'exit=%s\n' "$code" >> "$sample/run.txt" || exit 1
 
     if [ "$mode" = bench ]; then

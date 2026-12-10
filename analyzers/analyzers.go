@@ -8,6 +8,7 @@ import (
 	kol02 "github.com/yago-123/kube-operator-lint/analyzers/kol02"
 	kol03 "github.com/yago-123/kube-operator-lint/analyzers/kol03"
 	kol04 "github.com/yago-123/kube-operator-lint/analyzers/kol04"
+	kol05 "github.com/yago-123/kube-operator-lint/analyzers/kol05"
 )
 
 // Rule pairs an analyzer with its stable KOL ID and activation policy.
@@ -24,6 +25,7 @@ func Rules() []Rule {
 		{ID: "kol02", Analyzer: kol02.Analyzer},
 		{ID: "kol03", Analyzer: kol03.Analyzer},
 		{ID: "kol04", Analyzer: kol04.Analyzer},
+		{ID: "kol05", Analyzer: kol05.Analyzer},
 	}
 }
 
